@@ -1,0 +1,683 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TEXT</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box }
+  html, body { height:100%; font-family: Arial, sans-serif; background:#fafafa; }
+  .layout { display:flex; flex-direction:column; height:100vh; }
+  .top-bar { height:20%; background:#f00; color:#fff; display:flex; align-items:center; justify-content:center; }
+  .main { flex:1; display:flex; }
+  .side-bar { width:10%; background:#c00; display:flex; flex-direction:column; align-items:center; padding-top:20px; gap:15px; }
+  #scanBtn {
+    width:50px; height:50px; background:#e24a4a; border:none; cursor:pointer;
+    border-radius:5px; box-shadow:0 2px 5px rgba(0,0,0,.2);
+    color:#fff; font-weight:700; font-size:18px;
+    display:flex; align-items:center; justify-content:center; user-select:none;
+    transition:background-color .3s;
+  }
+  #scanBtn:hover { background:#b73838; }
+  #switchScanTargetBtn {
+    width:50px; height:50px;
+    font-size:10px;
+    padding:6px;
+    background-color:#4a90e2;
+    color:#fff;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    box-shadow:0 2px 5px rgba(0,0,0,.2);
+    transition:background-color .3s;
+    text-align:center;
+  }
+  #switchScanTargetBtn:hover { background-color:#3b78c0; }
+
+  .content { flex:1; background:#fff; padding:20px; overflow-y:auto; }
+  #tableAndRemoveBtns { display:flex; align-items:flex-start; }
+  table { width:100%; border-collapse:collapse; }
+  table, th, td { border:1px solid #000; }
+  th, td { padding:10px; text-align:left; font-size:0.9rem;}
+  #removeButtonsContainer { margin-left:10px; display:flex; flex-direction:column; }
+  .remove-btn {
+    background:#e24a4a; color:#fff; border:none; cursor:pointer; padding:5px 10px;
+    font-size:.8rem; margin-bottom:4px; border-radius:3px; width:90px;
+    align-self:flex-start; transition:background-color .3s;
+  }
+  .remove-btn:hover { background:#b73838; }
+  .form-row { margin-bottom:10px; display:flex; align-items:center; gap:8px; font-size:0.9rem; }
+  label { width:180px; }
+  input[type=text], select {
+    padding:5px; font-size:1rem;
+  }
+  input[type=text] { width:220px; }
+  select { min-width:180px; }
+  button {
+    padding:6px 12px; background:#4a90e2; color:#fff; border:none;
+    cursor:pointer; margin-top:10px; margin-right:5px;
+    transition:background-color .3s; border-radius:4px;
+  }
+  button:hover { background:#3b78c0; }
+
+  #barcodeScannerInput {
+    position:absolute; top:-100px; opacity:0; pointer-events:none;
+  }
+  #video {
+    width:80vw; max-width:600px; border:2px solid #333; border-radius:8px;
+    background:#000; margin-top:1rem; display:none;
+  }
+  #errorMsg {
+    margin-top:1rem; color:red; min-height:1.2em;
+  }
+  #qrResultBar {
+    margin-top:1rem; font-size:1.2rem; font-weight:600; color:#fff;
+    background:#007bff; padding:.8rem 1.2rem; border-radius:6px;
+    width:80vw; max-width:600px; text-align:center;
+    box-shadow:0 3px 6px rgba(0,0,0,.2); word-break:break-word;
+    user-select:all; min-height:2em; transition:background-color .3s ease;
+    margin-bottom:1rem;
+  }
+  #qrResultBar.no-code {
+    background:#888; font-style:italic; color:#ddd;
+  }
+  #niveauButtonsContainer {
+    display: flex;
+    gap: 10px;
+  }
+  .niveau-btn {
+    padding: 6px 0;
+    font-size: 1rem;
+    border: 1px solid #4a90e2;
+    border-radius: 4px;
+    background-color: #fff;
+    color: #4a90e2;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.3s, color 0.3s;
+    width: 120px;
+  }
+  .niveau-btn.selected {
+    background-color: #4a90e2;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+  <div class="layout">
+    <div class="top-bar"><h1>TEXT</h1></div>
+    <div class="main">
+      <div class="side-bar">
+        <button id="scanBtn" title="Start scanning">Scan</button>
+        <button id="switchScanTargetBtn" title="Switch scan target">Target: Part number</button>
+        <input type="text" id="barcodeScannerInput" autocomplete="off" />
+      </div>
+      <div class="content">
+        <h3>Nieuwe Item toevoegen:</h3>
+        <form id="addItemForm" onsubmit="event.preventDefault(); addItem();">
+          <div class="form-row">
+            <label for="dropdown_SRS_Cabinet_Product_no">SRS Cabinet Product no.:</label>
+            <select id="dropdown_SRS_Cabinet_Product_no"><option value="" disabled selected>Select Property</option></select>
+            <input type="text" id="new_SRS_Cabinet_Product_no" placeholder="Nieuwe property toevoegen" style="width:140px" />
+            <button type="button" onclick="addProperty('SRS_Cabinet_Product_no')">Toevoegen</button>
+            <button type="button" onclick="removeProperty('SRS_Cabinet_Product_no')">Verwijderen</button>
+          </div>
+
+          <div class="form-row">
+            <label for="dropdown_Serial_number">Serial number:</label>
+            <select id="dropdown_Serial_number"><option value="" disabled selected>Select Property</option></select>
+            <input type="text" id="new_Serial_number" placeholder="Nieuwe property toevoegen" style="width:140px" />
+            <button type="button" onclick="addProperty('Serial_number')">Toevoegen</button>
+            <button type="button" onclick="removeProperty('Serial_number')">Verwijderen</button>
+          </div>
+
+          <div class="form-row">
+            <label for="dropdown_SRS_Project_no">SRS Project no.:</label>
+            <select id="dropdown_SRS_Project_no"><option value="" disabled selected>Select Property</option></select>
+            <input type="text" id="new_SRS_Project_no" placeholder="Nieuwe property toevoegen" style="width:140px" />
+            <button type="button" onclick="addProperty('SRS_Project_no')">Toevoegen</button>
+            <button type="button" onclick="removeProperty('SRS_Project_no')">Verwijderen</button>
+          </div>
+
+          <div class="form-row">
+            <label for="dropdown_Cabinet_name">Cabinet name:</label>
+            <select id="dropdown_Cabinet_name"><option value="" disabled selected>Select Property</option></select>
+            <input type="text" id="new_Cabinet_name" placeholder="Nieuwe property toevoegen" style="width:140px" />
+            <button type="button" onclick="addProperty('Cabinet_name')">Toevoegen</button>
+            <button type="button" onclick="removeProperty('Cabinet_name')">Verwijderen</button>
+          </div>
+
+          <div class="form-row">
+            <label for="dropdown_Customer">Customer:</label>
+            <select id="dropdown_Customer"><option value="" disabled selected>Select Property</option></select>
+            <input type="text" id="new_Customer" placeholder="Nieuwe property toevoegen" style="width:140px" />
+            <button type="button" onclick="addProperty('Customer')">Toevoegen</button>
+            <button type="button" onclick="removeProperty('Customer')">Verwijderen</button>
+          </div>
+
+          <div class="form-row">
+            <label for="dropdown_Customer_PN">Customer P/N:</label>
+            <select id="dropdown_Customer_PN"><option value="" disabled selected>Select Property</option></select>
+            <input type="text" id="new_Customer_PN" placeholder="Nieuwe property toevoegen" style="width:140px" />
+            <button type="button" onclick="addProperty('Customer_PN')">Toevoegen</button>
+            <button type="button" onclick="removeProperty('Customer_PN')">Verwijderen</button>
+          </div>
+
+          <div class="form-row" id="niveauButtonsContainer">
+            <label>Niveau:</label>
+            <button type="button" class="niveau-btn" data-niveau="1">1</button>
+            <button type="button" class="niveau-btn" data-niveau="2">2</button>
+            <button type="button" class="niveau-btn" data-niveau="3">3</button>
+    
+          </div>
+
+<div class="form-row"> 
+  <label for="dropdown_Position_code">Position code:</label>
+  <select id="dropdown_Position_code"><option value="" disabled selected>Select Property</option></select>
+  <input type="text" id="new_Position_code" placeholder="Nieuwe property toevoegen" style="width:140px" />
+  <button type="button" onclick="addProperty('Position_code')">Toevoegen</button>
+  <button type="button" onclick="removeProperty('Position_code')">Verwijderen</button>
+</div>
+          <div class="form-row">
+            <label for="Part_number_Strukton">Part number Strukton:</label>
+            <input type="text" id="Part_number_Strukton" placeholder="Part number Strukton" />
+          </div>
+          <div class="form-row">
+            <label for="Equipment">Equipment:</label>
+            <input type="text" id="Equipment" placeholder="Equipment" />
+          </div>
+          <div class="form-row">
+            <label for="Manufacturer">Manufacturer:</label>
+            <input type="text" id="Manufacturer" placeholder="Manufacturer" />
+          </div>
+          <div class="form-row">
+            <label for="Type">Type:</label>
+            <input type="text" id="Type" placeholder="Type" />
+          </div>
+          <div class="form-row">
+            <label for="Serial_number_supplier">Serial number supplier:</label>
+            <input type="text" id="Serial_number_supplier" placeholder="Serial number supplier" />
+          </div>
+
+          <button type="submit">Item Toevoegen</button>
+        </form>
+
+        <h3>Items in de lijst</h3>
+        <div id="tableAndRemoveBtns">
+          <table id="itemsTable">
+            <thead>
+              <tr>
+                <th>SRS Cabinet Product no.</th>
+                <th>Serial number</th>
+                <th>SRS Project no.</th>
+                <th>Cabinet name</th>
+                <th>Customer</th>
+                <th>Customer P/N</th>
+                <th>Niveau</th>
+                <th>Position code</th>
+                <th>Part number Strukton</th>
+                <th>Equipment</th>
+                <th>Manufacturer</th>
+                <th>Type</th>
+                <th>Serial number supplier</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="removeButtonsContainer"></div>
+        </div>
+
+        <button onclick="downloadExcel()">Export naar Excel</button>
+
+        <div id="errorMsg"></div>
+        <div id="qrResultBar" class="no-code">No code scanned yet.</div>
+        <video id="video" autoplay></video>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.19.1/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
+<script>
+  const properties = {
+    SRS_Cabinet_Product_no: [],
+    Serial_number: [],
+    SRS_Project_no: [],
+    Cabinet_name: [],
+    Customer: [],
+    Customer_PN: []
+  };
+
+  function populateDropdown(id, items) {
+    const dropdown = document.getElementById('dropdown_' + id);
+    dropdown.innerHTML = '<option value="" disabled selected>Select Property</option>';
+    items.forEach(item => {
+      const option = document.createElement('option');
+      option.value = item;
+      option.textContent = item;
+      dropdown.appendChild(option);
+    });
+  }
+
+  function loadAllDropdowns() {
+    for (const key in properties) {
+      populateDropdown(key, properties[key]);
+    }
+  }
+
+  function addProperty(propertyName) {
+    const newPropInput = document.getElementById('new_' + propertyName);
+    const val = newPropInput.value.trim();
+    if (!val) {
+      alert('Vul een nieuwe waarde in');
+      return;
+    }
+    if (!properties[propertyName].includes(val)) {
+      properties[propertyName].push(val);
+      properties[propertyName].sort();
+      populateDropdown(propertyName, properties[propertyName]);
+      newPropInput.value = '';
+    } else {
+      alert('Deze waarde bestaat al');
+    }
+  }
+
+  function removeProperty(propertyName) {
+    const dropdown = document.getElementById('dropdown_' + propertyName);
+    const selectedValue = dropdown.value;
+    if (!selectedValue) {
+      alert('Selecteer eerst een property om te verwijderen');
+      return;
+    }
+    const index = properties[propertyName].indexOf(selectedValue);
+    if (index > -1) {
+      properties[propertyName].splice(index, 1);
+      populateDropdown(propertyName, properties[propertyName]);
+    }
+  }
+  let selectedNiveau = null;
+  const niveauButtons = document.querySelectorAll('.niveau-btn');
+  niveauButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      niveauButtons.forEach(btn => btn.classList.remove('selected'));
+      button.classList.add('selected');
+      selectedNiveau = button.dataset.niveau;
+    });
+  });
+  const items = [];
+
+  
+  function addItem() {
+    const getDropdownVal = id => {
+      const el = document.getElementById('dropdown_' + id);
+      return el ? el.value : '';
+    };
+    const item = {
+      SRS_Cabinet_Product_no: getDropdownVal('SRS_Cabinet_Product_no') || '',
+      Serial_number: getDropdownVal('Serial_number') || '',
+      SRS_Project_no: getDropdownVal('SRS_Project_no') || '',
+      Cabinet_name: getDropdownVal('Cabinet_name') || '',
+      Customer: getDropdownVal('Customer') || '',
+      Customer_PN: getDropdownVal('Customer_PN') || '',
+      Niveau: selectedNiveau || '',
+      Position_code: getDropdownVal('Position_code') || '',  // Fixed here
+      Part_number_Strukton: document.getElementById('Part_number_Strukton').value.trim(),
+      Equipment: document.getElementById('Equipment').value.trim(),
+      Manufacturer: document.getElementById('Manufacturer').value.trim(),
+      Type: document.getElementById('Type').value.trim(),
+      Serial_number_supplier: document.getElementById('Serial_number_supplier').value.trim()
+    };
+    if (
+      !item.SRS_Cabinet_Product_no && !item.Serial_number && !item.SRS_Project_no &&
+      !item.Cabinet_name && !item.Customer && !item.Customer_PN && !item.Niveau &&
+      !item.Position_code && !item.Part_number_Strukton && !item.Equipment &&
+      !item.Manufacturer && !item.Type && !item.Serial_number_supplier
+    ) {
+      alert('Vul minstens één veld in.');
+      return;
+    }
+    items.push(item);
+    renderTable();
+    clearForm();
+  }
+
+  function clearForm() {
+    for (const key in properties) {
+      const dropdown = document.getElementById('dropdown_' + key);
+      if (dropdown) dropdown.value = '';
+    }
+    document.getElementById('Position_code').value = '';
+    document.getElementById('Part_number_Strukton').value = '';
+    document.getElementById('Equipment').value = '';
+    document.getElementById('Manufacturer').value = '';
+    document.getElementById('Type').value = '';
+    document.getElementById('Serial_number_supplier').value = '';
+    selectedNiveau = null;
+    niveauButtons.forEach(btn => btn.classList.remove('selected'));
+  }
+
+  function renderTable() {
+    const tbody = document.querySelector('#itemsTable tbody');
+    const removeContainer = document.getElementById('removeButtonsContainer');
+    tbody.innerHTML = '';
+    removeContainer.innerHTML = '';
+
+    items.forEach((item, index) => {
+      const tr = document.createElement('tr');
+      for (const key of [
+        'SRS_Cabinet_Product_no', 'Serial_number', 'SRS_Project_no', 'Cabinet_name',
+        'Customer', 'Customer_PN', 'Niveau', 'Position_code', 'Part_number_Strukton',
+        'Equipment', 'Manufacturer', 'Type', 'Serial_number_supplier'
+      ]) {
+        const td = document.createElement('td');
+        td.textContent = item[key] || '';
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+      const btn = document.createElement('button');
+      btn.className = 'remove-btn';
+      btn.textContent = 'Verwijderen';
+      btn.onclick = () => {
+        items.splice(index, 1);
+        renderTable();
+      };
+      removeContainer.appendChild(btn);
+    });
+  }
+
+function downloadExcel() {
+  if (items.length === 0) {
+    alert('Er zijn geen items om te exporteren.');
+    return;
+  }
+
+  const headers = [
+    'SRS Cabinet Product no.', 'Serial number', 'SRS Project no.', 'Cabinet name',
+    'Customer', 'Customer P/N', 'Niveau', 'Position code', 'Part number Strukton',
+    'Equipment', 'Manufacturer', 'Type', 'Serial number supplier'
+  ];
+
+  const delimiter = ';'; 
+
+  let csvContent = headers.join(delimiter) + '\n';
+
+  items.forEach(item => {
+    const row = headers.map(h => {
+      switch (h) {
+        case 'SRS Cabinet Product no.': return item.SRS_Cabinet_Product_no;
+        case 'Serial number': return item.Serial_number;
+        case 'SRS Project no.': return item.SRS_Project_no;
+        case 'Cabinet name': return item.Cabinet_name;
+        case 'Customer': return item.Customer;
+        case 'Customer P/N': return item.Customer_PN;
+        case 'Niveau': return item.Niveau;
+        case 'Position code': return item.Position_code;
+        case 'Part number Strukton': return item.Part_number_Strukton;
+        case 'Equipment': return item.Equipment;
+        case 'Manufacturer': return item.Manufacturer;
+        case 'Type': return item.Type;
+        case 'Serial number supplier': return item.Serial_number_supplier;
+        default: return '';
+      }
+    });
+
+    const escapedRow = row.map(field => {
+      if (field == null) return '';
+      field = field.toString();
+      if (field.includes('"') || field.includes(delimiter)) {
+        field = '"' + field.replace(/"/g, '""') + '"';
+      }
+      return field;
+    });
+
+    csvContent += escapedRow.join(delimiter) + '\n';
+  });
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'items_export.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+  const partNumberData = {
+    "SPR100071": { Equipment: "Server 1U G02 default", Manufacturer: "Supermicro", Type: "1029P-WTRT" },
+    "SPR100077": { Equipment: "KVM CAT5 VGA adapter", Manufacturer: "Aten", Type: "ATEN.KA7570" },
+    "SPR100073": { Equipment: "KVM SWITCH KL1516AN", Manufacturer: "Aten", Type: "KVM SWITCH" },
+    "SPR100069": { Equipment: "SWITCH 1UC9500-48Y4C-A", Manufacturer: "Cisco", Type: "C9500-48Y4C-A" },
+    "SPR100101": { Equipment: "40GBASE-SR QSFP MODULE", Manufacturer: "Cisco", Type: "QSFP-40G-SR-BD=" },
+    "SPR100087": { Equipment: "SRV-1U FIREWALL-SMALL", Manufacturer: "Cisco", Type: "FP1140" },
+    "SPR100037": { Equipment: "UPS 9PX 3000VA UPS-C", Manufacturer: "Eaton", Type: "9PX3000RT" },
+    "SPR100041": { Equipment: "ADAPTOR BOARD UPS-C", Manufacturer: "Eaton", Type: "NETWORK-M2" },
+  };
+
+  const partNumberInput = document.getElementById('Part_number_Strukton');
+  const equipmentInput = document.getElementById('Equipment');
+  const manufacturerInput = document.getElementById('Manufacturer');
+  const typeInput = document.getElementById('Type');
+
+  partNumberInput.addEventListener('input', () => {
+    const val = partNumberInput.value.trim();
+    if (val && partNumberData[val]) {
+      equipmentInput.value = partNumberData[val].Equipment;
+      manufacturerInput.value = partNumberData[val].Manufacturer;
+      typeInput.value = partNumberData[val].Type;
+    } else {
+      equipmentInput.value = '';
+      manufacturerInput.value = '';
+      typeInput.value = '';
+    }
+  });
+
+  let scanning = false;
+  let codeReader = null;
+  const scanBtn = document.getElementById('scanBtn');
+  const switchTargetBtn = document.getElementById('switchScanTargetBtn');
+  const video = document.getElementById('video');
+  const errorMsg = document.getElementById('errorMsg');
+  const qrResultBar = document.getElementById('qrResultBar');
+  let scanTarget = 'Part_number_Strukton';
+  let ocrInterval;
+
+  function updateTargetButton() {
+    if (scanTarget === 'Part_number_Strukton') {
+      switchTargetBtn.textContent = 'Target: Part number';
+      switchTargetBtn.title = 'Switch scan target (Currently Part number)';
+    } else {
+      switchTargetBtn.textContent = 'Target: Serial number';
+      switchTargetBtn.title = 'Switch scan target (Currently Serial number)';
+    }
+  }
+  async function performOCROnVideo() {
+  if (!video.videoWidth || !video.videoHeight) {
+    return;
+  }
+
+  try {
+    const canvas = document.createElement('canvas');
+    const cropWidth = video.videoWidth / 2;
+    const cropHeight = 100;  
+    const cropX = (video.videoWidth - cropWidth) / 2;
+    const cropY = (video.videoHeight - cropHeight) / 2;
+
+    canvas.width = cropWidth;
+    canvas.height = cropHeight;
+
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, cropX, cropY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+    const imageData = ctx.getImageData(0, 0, cropWidth, cropHeight);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const avg = (data[i] + data[i+1] + data[i+2]) / 3;
+      const val = avg > 128 ? 255 : 0;
+      data[i] = data[i+1] = data[i+2] = val;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    const { data: { text } } = await Tesseract.recognize(canvas, 'eng', {
+      tessedit_char_whitelist: '0123456789',
+      logger: m => {}  // you can remove or keep this for progress
+    });
+
+    if (text) {
+      const digitsOnly = text.replace(/\D/g, '').trim();
+      if (digitsOnly.length > 3) { // adjust minimum length if needed
+        qrResultBar.textContent = digitsOnly;
+        qrResultBar.classList.remove('no-code');
+        document.getElementById(scanTarget).value = digitsOnly;
+        stopScanning();
+      }
+    }
+    
+  } catch (e) {
+    errorMsg.textContent = 'OCR error: ' + e.message;
+  }
+}
+
+  switchTargetBtn.addEventListener('click', () => {
+    scanTarget = (scanTarget === 'Part_number_Strukton') ? 'Serial_number_supplier' : 'Part_number_Strukton';
+    updateTargetButton();
+    qrResultBar.textContent = 'No code scanned yet.';
+    qrResultBar.classList.add('no-code');
+  });
+
+  scanBtn.addEventListener('click', () => {
+    if (!scanning) {
+      startScanning();
+    } else {
+      stopScanning();
+    }
+  });
+
+  async function startScanning() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      errorMsg.textContent = 'Camera access is not supported by your browser.';
+      return;
+    }
+
+    codeReader = new ZXing.BrowserMultiFormatReader();
+
+    try {
+      const videoInputDevices = await codeReader.listVideoInputDevices();
+      if (videoInputDevices.length === 0) {
+        errorMsg.textContent = 'Geen camera gevonden.';
+        return;
+      }
+const deviceId = videoInputDevices.find(device => device.label.toLowerCase().includes('back') || device.label.toLowerCase().includes('rear'))?.deviceId || videoInputDevices[0].deviceId;
+      errorMsg.textContent = '';
+      video.style.display = 'block';
+
+      codeReader.decodeFromVideoDevice(
+        deviceId,
+        video,
+        (result, err) => {
+          if (result) {
+            const digitsOnly = result.text.trim();
+            if (digitsOnly.length > 0) {
+              qrResultBar.textContent = digitsOnly;
+              qrResultBar.classList.remove('no-code');
+              document.getElementById(scanTarget).value = digitsOnly;
+              stopScanning();
+            }
+          }
+          if (err && !(err instanceof ZXing.NotFoundException)) {
+            errorMsg.textContent = err.message || err;
+          }
+        }
+      );
+      scanning = true;
+      scanBtn.textContent = 'Stop Scan';
+
+      ocrInterval = setInterval(() => {
+        if (scanning) {
+          performOCROnVideo();
+        }
+      }, 3000);
+    } catch (err) {
+      errorMsg.textContent = 'Fout bij het starten van de scanner: ' + err;
+    }
+  }
+
+  function stopScanning() {
+    if (codeReader) {
+      codeReader.reset();
+      codeReader = null;
+    }
+    scanning = false;
+    scanBtn.textContent = 'Scan';
+    qrResultBar.textContent = 'No code scanned yet.';
+    qrResultBar.classList.add('no-code');
+    video.style.display = 'none';
+    errorMsg.textContent = '';
+    clearInterval(ocrInterval);
+  }
+
+ async function performOCROnVideo() {
+  if (!video.videoWidth || !video.videoHeight) {
+    return;
+  }
+
+  try {
+    const canvas = document.createElement('canvas');
+
+    // Crop settings (adjust as needed)
+    const cropWidth = video.videoWidth / 2;
+    const cropHeight = 100;
+    const cropX = (video.videoWidth - cropWidth) / 2;
+    const cropY = (video.videoHeight - cropHeight) / 2;
+
+    canvas.width = cropWidth;
+    canvas.height = cropHeight;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.drawImage(video, cropX, cropY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+
+    const imageData = ctx.getImageData(0, 0, cropWidth, cropHeight);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const avg = (data[i] + data[i+1] + data[i+2]) / 3;
+      const val = avg > 128 ? 255 : 0;
+      data[i] = data[i+1] = data[i+2] = val;
+    }
+    ctx.putImageData(imageData, 0, 0);
+
+    const { data: { text } } = await Tesseract.recognize(canvas, 'eng', {
+      tessedit_char_whitelist: '0123456789OIlSb',
+      logger: m => {}
+    });
+
+    if (text) {
+      let processed = text.toUpperCase();
+
+      processed = processed.replace(/O/g, '0');
+      processed = processed.replace(/I|L/g, '1');
+      processed = processed.replace(/S/g, '5');
+      processed = processed.replace(/B/g, '8');
+
+      const digitsOnly = processed.replace(/\D/g, '').trim();
+
+      if (digitsOnly.length > 3) {
+        qrResultBar.textContent = digitsOnly;
+        qrResultBar.classList.remove('no-code');
+        document.getElementById(scanTarget).value = digitsOnly;
+        stopScanning();
+      }
+    }
+  } catch (e) {
+    errorMsg.textContent = 'OCR error: ' + e.message;
+  }
+}
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadAllDropdowns();
+    updateTargetButton();
+  });
+  
+</script>
+</body>
+</html> 
